@@ -12,14 +12,14 @@ const numberFormat = new Intl.NumberFormat("ru-RU");
     <template v-if="batch.passport">
       <dl>
         <dt>Номер паспорта</dt>
-        <dd>{{ batch.passport.number }}</dd>
+        <dd>{{ batch.passport.number ?? "В PDF" }}</dd>
         <dt>Дата выдачи</dt>
-        <dd>{{ batch.passport.issuedOn }}</dd>
+        <dd>{{ batch.passport.issuedOn ?? "В PDF" }}</dd>
         <dt>Изготовитель</dt>
-        <dd>{{ batch.passport.manufacturer }}</dd>
+        <dd>{{ batch.passport.manufacturer ?? "В PDF" }}</dd>
       </dl>
       <PassportActions :batch-id="batch.batchId" />
-      <div class="table-wrap">
+      <div v-if="batch.passport.tests.length" class="table-wrap">
         <table>
           <caption>
             Показатели партии

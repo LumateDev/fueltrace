@@ -5,7 +5,11 @@ import type {
   TraceAction,
   TraceSnapshot,
 } from "../../../shared/api";
-import { executeAction, readTrace } from "@/modules/trace/api";
+import {
+  executeAction,
+  readTrace,
+  createDelivery as postDelivery,
+} from "@/modules/trace/api";
 export const useTraceStore = defineStore("trace", () => {
   const snapshot = shallowRef<TraceSnapshot | null>(null);
   const loading = ref(false);
@@ -33,13 +37,13 @@ export const useTraceStore = defineStore("trace", () => {
     })();
     return refreshTask;
   }
-  async function perform(action: TraceAction): Promise<boolean> {
+  async function run(action: () => Promise<ActionResult>): Promise<boolean> {
     if (busy.value) return false;
     busy.value = true;
     actionError.value = "";
     result.value = null;
     try {
-      result.value = await executeAction(action);
+      result.value = await action();
       if (refreshTask) await refreshTask;
       await refresh();
       return true;
@@ -52,5 +56,18 @@ export const useTraceStore = defineStore("trace", () => {
       busy.value = false;
     }
   }
-  return { snapshot, loading, busy, result, error, refresh, perform };
+  const perform = (action: TraceAction) => run(() => executeAction(action));
+  const createDelivery = (
+    input: import("../../../shared/api").NewDeliveryInput,
+  ) => run(() => postDelivery(input));
+  return {
+    snapshot,
+    loading,
+    busy,
+    result,
+    error,
+    refresh,
+    perform,
+    createDelivery,
+  };
 });

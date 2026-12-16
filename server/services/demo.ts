@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { encodeBytes32String as id, ZeroHash } from "ethers";
-import { metadata as data, type RouteMetadata } from "../../shared/metadata";
+import type { RouteMetadata } from "../../shared/metadata";
+import { catalog as data } from "../data/catalog";
+import { DeliveriesService } from "./deliveries";
+import { SalesService } from "./sales";
 import type {
   ActionResult,
   DemoCommand,
@@ -175,91 +178,36 @@ export class DemoService {
     ] as const;
   }
   async unload(deliveryId: string) {
-    const entry = required(
-      data.unloads.find((item) => item.deliveryId === deliveryId),
-      "Для этой отгрузки в учебном наборе не задан слив.",
+    await new DeliveriesService(this.chain).unload(
+      deliveryId,
+      this.result.transactions,
     );
-    const current = await this.trace.getDelivery(id(deliveryId));
-    if (current.state === 1n)
-      await confirmed(
-        this.trace
-          .connect(await this.signer(entry.signer))
-          .recordUnload(...(await this.unloadArgs(deliveryId))),
-        "Слив " + entry.unloadId,
-        this.result.transactions,
-      );
-    else {
-      const recorded = await this.trace.getUnload(current.unloadId);
-      assert.deepEqual(
-        [recorded.id, recorded.deliveryId, recorded.signer.toLowerCase()],
-        [id(entry.unloadId), id(deliveryId), entry.signer],
-      );
-    }
     this.result.message = "Слив подтверждён.";
   }
   async accept(deliveryId: string) {
     await this.unload(deliveryId);
-    const entry = required(
-      data.acceptances.find((item) => item.deliveryId === deliveryId),
-      "В исходном наборе нет приёмки для этой поставки.",
+    await new DeliveriesService(this.chain).accept(
+      deliveryId,
+      this.result.transactions,
     );
-    const current = await this.trace.getAcceptance(id(deliveryId));
-    if (current.deliveryId === ZeroHash)
-      await confirmed(
-        this.trace
-          .connect(await this.signer(entry.signer))
-          .acceptDelivery(id(deliveryId), id(entry.unloadId), id(entry.tankId)),
-        "Приёмка " + deliveryId,
-        this.result.transactions,
-      );
-    else
-      assert.deepEqual(
-        [
-          current.stationId,
-          current.tankId,
-          current.unloadId,
-          current.signer.toLowerCase(),
-        ],
-        [
-          id(entry.stationId),
-          id(entry.tankId),
-          id(entry.unloadId),
-          entry.signer,
-        ],
-      );
     this.result.message = "Поставка принята. Продажа публикуется отдельно.";
   }
   async publish(deliveryIds: string[]) {
-    for (const deliveryId of deliveryIds) await this.accept(deliveryId);
-    const [current, state] = await this.sale();
-    const ids = deliveryIds.map(id);
-    if (
-      state !== 1n ||
-      JSON.stringify(ids) !== JSON.stringify([...current.deliveryIds])
-    )
-      await confirmed(
-        this.trace
-          .connect(await this.signer(sale.signer))
-          .publishSale(id(sale.stationId), id(sale.tankId), ids),
-        "Публикация наличия",
-        this.result.transactions,
-      );
-    assert.equal((await this.sale())[1], 1n);
+    for (const key of deliveryIds) await this.accept(key);
+    await new SalesService(this.chain).publish(
+      sale.stationId,
+      sale.tankId,
+      deliveryIds,
+      this.result.transactions,
+    );
     this.result.message = "Наличие опубликовано на два часа.";
   }
   async withdraw() {
-    const [current, state] = await this.sale();
-    if (state !== 3n) {
-      assert.equal(current.forSale, true, "Сначала опубликуйте наличие.");
-      await confirmed(
-        this.trace
-          .connect(await this.signer(sale.signer))
-          .withdrawSale(id(sale.stationId), id(sale.tankId)),
-        "Снятие с продажи",
-        this.result.transactions,
-      );
-    }
-    assert.equal((await this.sale())[1], 3n);
+    await new SalesService(this.chain).withdraw(
+      sale.stationId,
+      sale.tankId,
+      this.result.transactions,
+    );
     this.result.message = "Топливо снято с продажи.";
   }
   private async snapshot(deliveryId: string, unloadId: string) {
@@ -472,21 +420,22 @@ export class DemoService {
     if (action.kind === "access")
       await this.access(action.entity, action.id, action.active);
     if (action.kind === "sale") {
-      assert.equal(
-        action.stationId,
-        sale.stationId,
-        "В исходном наборе продажа предусмотрена только для АЗС «Контур».",
-      );
-      assert.equal(action.tankId, sale.tankId, "Неизвестный резервуар.");
-      if (action.operation === "withdraw") await this.withdraw();
-      else {
-        assert.ok(action.deliveryIds?.length, "Выберите принятые поставки.");
-        for (const key of action.deliveryIds)
-          assert.ok(
-            sale.deliveryIds.includes(key),
-            "Поставка не относится к этой продаже.",
-          );
-        await this.publish(action.deliveryIds);
+      const service = new SalesService(this.chain);
+      if (action.operation === "withdraw") {
+        await service.withdraw(
+          action.stationId,
+          action.tankId,
+          this.result.transactions,
+        );
+        this.result.message = "Топливо снято с продажи.";
+      } else {
+        await service.publish(
+          action.stationId,
+          action.tankId,
+          action.deliveryIds ?? [],
+          this.result.transactions,
+        );
+        this.result.message = "Наличие опубликовано на два часа.";
       }
     }
     return this.result;

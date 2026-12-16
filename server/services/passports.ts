@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { root } from "../config";
+import { storage } from "../data/storage";
 import type { PassportStatus } from "../../shared/api";
 
 export interface PdfCheck {
@@ -13,11 +14,15 @@ export async function verifyPdf(
   path: string,
   expected: string,
 ): Promise<PdfCheck> {
-  if (!/^passports\/(?:scenarios\/)?[A-Z0-9-]+\.pdf$/.test(path))
+  if (!/^(?:passports\/(?:scenarios\/)?|uploaded\/)[A-Z0-9-]+\.pdf$/.test(path))
     return { status: "ReadError" };
   let bytes: Buffer;
   try {
-    bytes = await readFile(resolve(root, "data", path));
+    if (path.startsWith("uploaded/")) {
+      const record = storage.readPdf(path.slice("uploaded/".length, -4));
+      if (!record) return { status: "MissingFile" };
+      bytes = record;
+    } else bytes = await readFile(resolve(root, "data", path));
   } catch (error) {
     return {
       status:

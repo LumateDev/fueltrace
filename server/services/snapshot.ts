@@ -4,7 +4,8 @@ import {
   encodeBytes32String as id,
   ZeroHash,
 } from "ethers";
-import { metadata as data, type Metadata } from "../../shared/metadata";
+import type { Metadata } from "../../shared/metadata";
+import { catalog as data } from "../data/catalog";
 import type {
   DeliveryView,
   HistoryEvent,
@@ -27,7 +28,8 @@ export function passportMetadata(
   if (!metadata) return { status: "MissingMetadata" };
   if (
     metadata.passportId !== passportId ||
-    metadata.pdfPath !== `passports/${passportId}.pdf`
+    (metadata.pdfPath !== `passports/${passportId}.pdf` &&
+      metadata.pdfPath !== `uploaded/${passportId}.pdf`)
   )
     return { status: "MetadataMismatch" };
   return { metadata };
@@ -172,9 +174,11 @@ export async function readSnapshot(
             : current.state === 2n
               ? "unloaded"
               : "dispatched",
-        canUnload: data.unloads.some((item) => item.deliveryId === deliveryId),
-        canAccept: data.acceptances.some(
-          (item) => item.deliveryId === deliveryId,
+        canUnload: data.hoses.some(
+          (item) => item.hoseId === text(log.args.hoseId),
+        ),
+        canAccept: data.stations.some(
+          (item) => item.stationId === stationId && item.tankIds.length > 0,
         ),
         history: [registeredEvent, ...records.map((item) => item.event)],
       });

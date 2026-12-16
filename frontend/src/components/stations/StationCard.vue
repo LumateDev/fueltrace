@@ -4,7 +4,8 @@ import { useTraceStore } from "@/stores/trace";
 import { saleLabels, formatTimestamp } from "@/modules/trace/formatters";
 import { formatFuelGrade } from "@/modules/batches/formatters";
 import PassportPanel from "@/components/trace/PassportPanel.vue";
-defineProps<{ station: StationView }>();
+import TankSaleEditor from "./TankSaleEditor.vue";
+defineProps<{ station: StationView; inventory?: StationView }>();
 const store = useTraceStore();
 </script>
 <template>
@@ -91,6 +92,7 @@ const store = useTraceStore();
         </button>
       </div>
     </section>
+    <TankSaleEditor :station="inventory ?? station" />
   </article>
 </template>
 <style scoped lang="scss">

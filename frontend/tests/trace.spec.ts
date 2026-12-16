@@ -14,25 +14,21 @@ test("driver search, signatures, PDF verification and mixed storage work through
   await expect(page.getByText("Найдено АЗС: 0")).toBeVisible();
 
   await page.getByRole("link", { name: "Демонстрация", exact: true }).click();
-  const happy = page
-    .locator(".scenarios section")
-    .filter({
-      has: page.getByRole("heading", {
-        name: "Одна партия в продаже",
-        exact: true,
-      }),
-    });
+  const happy = page.locator(".scenarios section").filter({
+    has: page.getByRole("heading", {
+      name: "Одна партия в продаже",
+      exact: true,
+    }),
+  });
   await happy.getByRole("button", { name: "Выполнить", exact: true }).click();
   await expect(
     page.getByText("Наличие опубликовано на два часа.", { exact: true }),
   ).toBeVisible({ timeout: 30000 });
 
   await page.getByRole("link", { name: "Поставки", exact: true }).click();
-  const first = page
-    .locator(".delivery-card")
-    .filter({
-      has: page.getByRole("heading", { name: "DELIVERY-001", exact: true }),
-    });
+  const first = page.locator(".delivery-card").filter({
+    has: page.getByRole("heading", { name: "DELIVERY-001", exact: true }),
+  });
   await first.getByText("История подтверждений · 5").click();
   await expect(
     first.getByText("Регистрация партии", { exact: true }),
@@ -66,14 +62,12 @@ test("driver search, signatures, PDF verification and mixed storage work through
     page.getByText("Файл паспорта недоступен.", { exact: true }),
   ).toBeVisible();
 
-  const mixed = page
-    .locator(".scenarios section")
-    .filter({
-      has: page.getByRole("heading", {
-        name: "Смешение двух партий",
-        exact: true,
-      }),
-    });
+  const mixed = page.locator(".scenarios section").filter({
+    has: page.getByRole("heading", {
+      name: "Смешение двух партий",
+      exact: true,
+    }),
+  });
   await mixed.getByRole("button", { name: "Выполнить", exact: true }).click();
   await expect(
     page.getByText("Наличие опубликовано на два часа.", { exact: true }),
@@ -84,11 +78,9 @@ test("driver search, signatures, PDF verification and mixed storage work through
   await expect(page.locator(".station-card")).toHaveCount(1);
   await expect(page.getByText(/Смешанное хранение/)).toBeVisible();
   for (const id of ["BATCH-95-001", "BATCH-95-002"]) {
-    const panel = page
-      .locator(".passport-panel")
-      .filter({
-        has: page.locator("summary").filter({ hasText: "Партия " + id }),
-      });
+    const panel = page.locator(".passport-panel").filter({
+      has: page.locator("summary").filter({ hasText: "Партия " + id }),
+    });
     await panel.locator("summary").first().click();
     await expect(
       panel.getByText("Показатели партии " + id, { exact: true }),
@@ -135,11 +127,9 @@ test("expiry and withdrawal remove availability, and participants can revoke key
     timeout: 30000,
   });
   await page.getByRole("link", { name: "Участники", exact: true }).click();
-  const hose = page
-    .locator(".participants article")
-    .filter({
-      has: page.getByRole("heading", { name: "HOSE-01", exact: true }),
-    });
+  const hose = page.locator(".participants article").filter({
+    has: page.getByRole("heading", { name: "HOSE-01", exact: true }),
+  });
   await hose
     .getByRole("button", { name: "Отозвать ключ", exact: true })
     .click();

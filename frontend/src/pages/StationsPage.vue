@@ -51,6 +51,11 @@ const matches = computed(() => {
         v-for="station in matches"
         :key="station.stationId"
         :station="station"
+        :inventory="
+          snapshot?.stations.find(
+            (item) => item.stationId === station.stationId,
+          )
+        "
       />
     </div>
     <p v-if="snapshot && !matches.length" class="empty">

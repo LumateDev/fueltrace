@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
+import { onMounted } from "vue";
 import BatchList from "@/components/batches/BatchList.vue";
 import CreateBatchForm from "@/components/batches/CreateBatchForm.vue";
 import { useBatchesStore } from "@/stores/batches";
 
-const { batches } = storeToRefs(useBatchesStore());
+const store = useBatchesStore();
+const { batches, loading, error } = storeToRefs(store);
+onMounted(() => void store.load());
 </script>
 
 <template>
@@ -17,6 +20,8 @@ const { batches } = storeToRefs(useBatchesStore());
       </p>
     </div>
 
+    <p v-if="loading">Загружаем партии…</p>
+    <p v-if="error" role="alert">{{ error }}</p>
     <div class="workspace">
       <BatchList :batches="batches" />
       <CreateBatchForm />

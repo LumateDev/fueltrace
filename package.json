@@ -6,11 +6,11 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "tsx scripts/dev.ts",
+    "dev": "node --import tsx scripts/dev.ts",
     "build": "npm run contracts:build && npm run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test:ui": "playwright test",
-    "start": "tsx scripts/start.ts",
+    "start": "node --import tsx scripts/start.ts",
     "typecheck": "vue-tsc --noEmit -p frontend/tsconfig.json && tsc --noEmit -p server/tsconfig.json",
     "format": "prettier --write frontend/src frontend/tests frontend/tsconfig.json server --ignore-path .prettierignore shared scripts/*.ts vite.config.ts playwright.config.ts",
     "format:check": "prettier --check frontend/src frontend/tests frontend/tsconfig.json server --ignore-path .prettierignore shared scripts/*.ts vite.config.ts playwright.config.ts",
@@ -21,7 +21,8 @@
     "dev:api": "tsx server/index.ts",
     "demo": "tsx scripts/demo.ts",
     "typecheck:server": "tsc --noEmit -p server/tsconfig.json",
-    "test:integration": "tsx scripts/test-integration.ts"
+    "test:integration": "tsx scripts/test-integration.ts",
+    "test:acceptance": "node --import tsx scripts/test-acceptance.ts"
   },
   "dependencies": {
     "ethers": "^6.17.0",

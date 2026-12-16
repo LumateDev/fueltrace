@@ -28,3 +28,14 @@ export const executeAction = (action: TraceAction) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(action),
   });
+
+export const readWorkflow = () =>
+  request<import("../../../../shared/api").WorkflowOptions>("/api/workflow");
+export const createDelivery = (
+  input: import("../../../../shared/api").NewDeliveryInput,
+) =>
+  request<ActionResult>("/api/deliveries", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });

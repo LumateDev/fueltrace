@@ -1,6 +1,7 @@
-import { computed, onScopeDispose, ref } from "vue";
+import { computed, ref } from "vue";
 import { defineStore } from "pinia";
-import { getAvailableGrades, getInitialBatches } from "@/modules/batches/data";
+import { getAvailableGrades } from "@/modules/batches/data";
+import { listBatches, registerBatch } from "@/modules/batches/api";
 import { isPdfFile } from "@/modules/batches/passport";
 import { validateBatchDetails } from "@/modules/batches/validation";
 import type {
@@ -8,58 +9,56 @@ import type {
   CreateBatchInput,
   CreateBatchResult,
 } from "@/modules/batches/types";
+import { useTraceStore } from "./trace";
 
 export const useBatchesStore = defineStore("batches", () => {
-  const batches = ref<Batch[]>(getInitialBatches());
+  const batches = ref<Batch[]>([]);
   const grades = computed(getAvailableGrades);
-  const localPassportUrls = new Set<string>();
-
+  const loading = ref(false);
+  const error = ref("");
+  async function load() {
+    loading.value = true;
+    error.value = "";
+    try {
+      batches.value = await listBatches();
+    } catch (reason) {
+      error.value =
+        reason instanceof Error
+          ? reason.message
+          : "Не удалось загрузить партии.";
+    } finally {
+      loading.value = false;
+    }
+  }
   async function createBatch(
     input: CreateBatchInput,
   ): Promise<CreateBatchResult> {
     const number = input.number.trim();
-    const grade = input.grade;
-    const file = input.passport;
-    const validationError = validateBatchDetails(
+    const validation = validateBatchDetails(
       number,
-      grade,
+      input.grade,
       batches.value,
       grades.value,
     );
-    if (validationError) return { success: false, message: validationError };
-    if (!file)
+    if (validation) return { success: false, message: validation };
+    if (!input.passport)
       return { success: false, message: "Выберите паспорт в формате PDF." };
-
     try {
-      if (!(await isPdfFile(file))) {
+      if (!(await isPdfFile(input.passport)))
         return { success: false, message: "Выберите паспорт в формате PDF." };
-      }
-      // A file read is asynchronous; recheck uniqueness before committing the record.
-      const currentError = validateBatchDetails(
-        number,
-        grade,
-        batches.value,
-        grades.value,
-      );
-      if (currentError) return { success: false, message: currentError };
-
-      const passportUrl = URL.createObjectURL(file);
-      const batch: Batch = { number, grade, passportUrl };
-      localPassportUrls.add(passportUrl);
+      const batch = await registerBatch(number, input.grade, input.passport);
       batches.value.push(batch);
+      await useTraceStore().refresh();
       return { success: true, batch };
-    } catch {
+    } catch (error) {
       return {
         success: false,
-        message: "Не удалось прочитать файл. Выберите PDF ещё раз.",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Не удалось зарегистрировать партию.",
       };
     }
   }
-
-  onScopeDispose(() => {
-    localPassportUrls.forEach((url) => URL.revokeObjectURL(url));
-    localPassportUrls.clear();
-  });
-
-  return { batches, grades, createBatch };
+  return { batches, grades, loading, error, load, createBatch };
 });

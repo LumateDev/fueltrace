@@ -7,7 +7,7 @@ export default defineConfig({
   timeout: 90000,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:5173",
+    baseURL: "http://127.0.0.1:" + (process.env.FUELTRACE_UI_PORT ?? "5173"),
     channel: process.platform === "win32" ? "msedge" : undefined,
     trace: "retain-on-failure",
   },
@@ -23,8 +23,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run dev -- --port 5173",
-    url: "http://127.0.0.1:5173",
+    command: "npm run dev",
+    url: "http://127.0.0.1:" + (process.env.FUELTRACE_UI_PORT ?? "5173"),
     reuseExistingServer: true,
   },
 });

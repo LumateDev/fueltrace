@@ -2,6 +2,7 @@
 import { storeToRefs } from "pinia";
 import { useTraceStore } from "@/stores/trace";
 import DeliveryCard from "@/components/deliveries/DeliveryCard.vue";
+import CreateDeliveryForm from "@/components/deliveries/CreateDeliveryForm.vue";
 const { snapshot, loading } = storeToRefs(useTraceStore());
 </script>
 <template>
@@ -13,6 +14,7 @@ const { snapshot, loading } = storeToRefs(useTraceStore());
         Отгрузка → слив → приёмка. Каждое действие подтверждается своим ключом.
       </p>
     </div>
+    <CreateDeliveryForm />
     <p v-if="loading">Читаем поставки…</p>
     <div class="deliveries">
       <DeliveryCard

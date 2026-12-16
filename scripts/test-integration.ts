@@ -1,3 +1,4 @@
+import { deploymentFile } from "../server/config";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -10,7 +11,7 @@ import {
   type Deployment,
 } from "../server/chain/client";
 
-const base = "http://127.0.0.1:4174";
+const base = "http://127.0.0.1:" + (process.env.FUELTRACE_API_PORT ?? "4174");
 let checks = 0;
 async function state() {
   const response = await fetch(base + "/api/state");
@@ -60,7 +61,7 @@ function pass(label: string) {
 
 await demo("reset");
 const initial = await state();
-assert.equal(initial.deliveries.length, 3);
+assert.ok(initial.deliveries.length >= 3);
 assert.equal(initial.participants.length, 6);
 assert.ok(
   initial.stations.every((station) =>
@@ -83,7 +84,11 @@ for (const command of [
   pass("А-02: " + command);
 }
 await demo("accept");
-assert.equal((await state()).deliveries[0]?.state, "accepted");
+assert.equal(
+  (await state()).deliveries.find((item) => item.deliveryId === "DELIVERY-001")
+    ?.state,
+  "accepted",
+);
 assert.ok(
   station(await state()).offers.every(
     (offer) => offer.status === "unpublished",
@@ -92,7 +97,11 @@ assert.ok(
 pass("А-04: приёмка не публикует продажу");
 await demo("happy");
 assert.equal(offer(await state()).status, "available");
-assert.equal((await state()).deliveries[0]?.history.length, 5);
+assert.equal(
+  (await state()).deliveries.find((item) => item.deliveryId === "DELIVERY-001")
+    ?.history.length,
+  5,
+);
 pass("А-01: пять подтверждённых событий поставки");
 
 for (const [variant, status] of [
@@ -159,14 +168,24 @@ for (const [entity, id] of [
     { kind: "delivery", operation: "unload", deliveryId: "DELIVERY-001" },
     409,
   );
-  assert.equal((await state()).deliveries[0]?.state, "dispatched");
+  assert.equal(
+    (await state()).deliveries.find(
+      (item) => item.deliveryId === "DELIVERY-001",
+    )?.state,
+    "dispatched",
+  );
   await action({ kind: "access", entity, id, active: true });
   await action({
     kind: "delivery",
     operation: "unload",
     deliveryId: "DELIVERY-001",
   });
-  assert.equal((await state()).deliveries[0]?.state, "unloaded");
+  assert.equal(
+    (await state()).deliveries.find(
+      (item) => item.deliveryId === "DELIVERY-001",
+    )?.state,
+    "unloaded",
+  );
   pass("Отзыв и восстановление доступа: " + id);
 }
 const invalid = await fetch(base + "/api/actions", {
@@ -189,7 +208,7 @@ pass("Недопустимые команды и сторонний origin от�
 const provider = createProvider();
 try {
   const deployment = JSON.parse(
-    await readFile("deployments/local.json", "utf8"),
+    await readFile(deploymentFile, "utf8"),
   ) as Deployment;
   assert.throws(() =>
     connectContracts(provider, { ...deployment, chainId: 1 }),

@@ -9,6 +9,7 @@ import {
 } from "../generated";
 import { chainId, deploymentFile, rpcUrl } from "../config";
 import { metadata } from "../../shared/metadata";
+import { storage, type NetworkBackup } from "../data/storage";
 import { foundryTool } from "../../scripts/contracts";
 import {
   connectContracts,
@@ -20,6 +21,7 @@ import {
 
 export class ChainRuntime {
   private node: ChildProcess | null = null;
+  private provider: ReturnType<typeof createProvider> | null = null;
   private context: ChainContext | null = null;
   private tail: Promise<unknown> = Promise.resolve();
   get chain(): ChainContext {
@@ -32,17 +34,12 @@ export class ChainRuntime {
       const response = await fetch(rpcUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "eth_chainId",
-          params: [],
-        }),
+        body: '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}',
         signal: AbortSignal.timeout(600),
       });
       running = response.ok;
     } catch {
-      /* Start our isolated local node when it is absent. */
+      /* Start our own node when it is absent. */
     }
     if (!running) {
       this.node = spawn(
@@ -57,11 +54,12 @@ export class ChainRuntime {
           "--hardfork",
           "cancun",
           "--quiet",
+          "--preserve-historical-states",
         ],
         { windowsHide: true, stdio: "ignore" },
       );
       let launchError: Error | undefined;
-      this.node.on("error", (error) => {
+      this.node.once("error", (error) => {
         launchError = error;
       });
       for (let attempt = 0; attempt < 60; attempt++) {
@@ -78,13 +76,14 @@ export class ChainRuntime {
           });
           if (response.ok) break;
         } catch {
-          /* Node is still starting. */
+          /* Still starting. */
         }
         if (attempt === 59) throw new Error("Anvil не запустился.");
         await pause(100);
       }
     }
     const provider = createProvider();
+    this.provider = provider;
     const [network, client, accounts]: unknown[] = await Promise.all([
       provider.send("eth_chainId", []),
       provider.send("web3_clientVersion", []),
@@ -113,22 +112,44 @@ export class ChainRuntime {
         entry.signer,
         "Учебные аккаунты отличаются от исходного набора.",
       );
-    try {
-      const deployment: Deployment = JSON.parse(
-        (await readFile(deploymentFile, "utf8")).replace(/^\uFEFF/, ""),
-      );
-      const chain = connectContracts(provider, deployment);
-      await readHead(chain);
+    const saved = storage.getNetwork();
+    if (!running && saved) {
       assert.equal(
-        (await chain.participants.admin()).toLowerCase(),
+        saved.deployment.chainId,
+        chainId,
+        "Сохранённая сеть имеет другой ID.",
+      );
+      await provider.send("anvil_loadState", [saved.state]);
+      this.context = connectContracts(provider, {
+        ...saved.deployment,
+        rpcUrl,
+      });
+      await readHead(this.context);
+      await this.writeDeployment(this.context.deployment);
+      return false;
+    }
+    try {
+      const deployment: Deployment =
+        saved?.deployment ??
+        JSON.parse(
+          (await readFile(deploymentFile, "utf8")).replace(/^\uFEFF/, ""),
+        );
+      const context = connectContracts(provider, deployment);
+      await readHead(context);
+      assert.equal(
+        (await context.participants.admin()).toLowerCase(),
         metadata.administrator.signer,
       );
-      this.context = chain;
+      this.context = context;
       return false;
     } catch {
       this.context = await this.deploy(provider);
       return true;
     }
+  }
+  private async writeDeployment(deployment: Deployment) {
+    await mkdir(dirname(deploymentFile), { recursive: true });
+    await writeFile(deploymentFile, JSON.stringify(deployment, null, 2) + "\n");
   }
   private async deploy(
     provider: ReturnType<typeof createProvider>,
@@ -153,11 +174,23 @@ export class ChainRuntime {
       participantRegistry: await participants.getAddress(),
       fuelTraceRegistry: await trace.getAddress(),
     };
-    await mkdir(dirname(deploymentFile), { recursive: true });
-    await writeFile(deploymentFile, JSON.stringify(deployment, null, 2) + "\n");
+    await this.writeDeployment(deployment);
     const context = connectContracts(provider, deployment);
     await readHead(context);
     return context;
+  }
+  async backup(): Promise<NetworkBackup> {
+    const state: unknown = await this.chain.provider.send("anvil_dumpState", [
+      true,
+    ]);
+    assert.ok(
+      typeof state === "string" && state.startsWith("0x"),
+      "Не удалось сохранить состояние Anvil.",
+    );
+    return { state, deployment: this.chain.deployment };
+  }
+  async checkpoint() {
+    storage.saveNetwork(await this.backup());
   }
   async reset() {
     await readHead(this.chain);
@@ -165,12 +198,30 @@ export class ChainRuntime {
     this.context = await this.deploy(this.chain.provider);
   }
   mutate<T>(action: () => Promise<T>): Promise<T> {
-    const result = this.tail.then(action);
+    const result = this.tail.then(async () => {
+      try {
+        return await action();
+      } finally {
+        await this.checkpoint();
+      }
+    });
     this.tail = result.catch(() => undefined);
     return result;
   }
-  close() {
-    this.context?.provider.destroy();
-    this.node?.kill();
+  async close() {
+    await this.tail;
+    try {
+      if (this.context) await this.checkpoint();
+    } finally {
+      this.provider?.destroy();
+      const node = this.node;
+      if (node && node.exitCode === null && !node.killed) {
+        const exited = new Promise<void>((resolve) =>
+          node.once("exit", () => resolve()),
+        );
+        node.kill();
+        await Promise.race([exited, pause(2000)]);
+      }
+    }
   }
 }

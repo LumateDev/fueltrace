@@ -1,0 +1,7 @@
+* text=auto
+*.sol text eol=lf
+*.ts text eol=lf
+*.vue text eol=lf
+*.scss text eol=lf
+*.pdf binary
+*.png binary

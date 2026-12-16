@@ -61,9 +61,9 @@ export interface PassportView {
   sha256: string;
   metadataStatus?: PassportStatus;
   passport?: {
-    number: string;
-    issuedOn: string;
-    manufacturer: string;
+    number?: string;
+    issuedOn?: string;
+    manufacturer?: string;
     tests: { name: string; value: number; unit: string }[];
     hasScenario: boolean;
   };
@@ -136,4 +136,24 @@ export type TraceAction =
 export interface ApiFailure {
   status: string;
   message: string;
+}
+
+export interface BatchSummary {
+  readonly number: string;
+  readonly grade: string;
+  readonly passportUrl: string;
+  readonly verificationId: string;
+}
+export interface NewDeliveryInput {
+  deliveryId: string;
+  batchId: string;
+  compartmentId: string;
+  hoseId: string;
+  stationId: string;
+}
+export interface WorkflowOptions {
+  batches: { id: string; grade: string }[];
+  compartments: { id: string; truckId: string; carrierId: string }[];
+  hoses: { id: string; carrierId: string }[];
+  stations: { id: string; name: string; tankIds: string[] }[];
 }
