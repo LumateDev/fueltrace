@@ -1,0 +1,189 @@
+Commit: d1401e038073ea1a665bc2b825ea4b8af1be84af
+
+=== install ===
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated glob@7.1.7: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+
+added 177 packages, and audited 178 packages in 17s
+
+35 packages are looking for funding
+  run `npm fund` for details
+
+3 moderate severity vulnerabilities
+
+Some issues need review, and may require choosing
+a different dependency.
+
+Run `npm audit` for details.
+
+=== build ===
+
+> build
+> npm run contracts:build && npm run typecheck && vite build
+
+
+> contracts:build
+> tsx scripts/contracts.ts
+
+Compiling 10 files with Solc 0.8.39
+Solc 0.8.39 finished in 896.90ms
+Compiler run successful!
+Successfully generated 7 typings!
+
+> typecheck
+> vue-tsc --noEmit -p frontend/tsconfig.json && tsc --noEmit -p server/tsconfig.json
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 105 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                              0.63 kB │ gzip:  0.41 kB
+dist/assets/DeliveryHistory-_hjpm2hk.css     0.53 kB │ gzip:  0.28 kB
+dist/assets/PassportActions-DyFLsy3i.css     0.55 kB │ gzip:  0.29 kB
+dist/assets/ParticipantsPage-DYHjigQ9.css    1.13 kB │ gzip:  0.48 kB
+dist/assets/DemoPage-BSkc6bMA.css            1.54 kB │ gzip:  0.57 kB
+dist/assets/DeliveriesPage-BOieCDY4.css      1.89 kB │ gzip:  0.65 kB
+dist/assets/index-BAGHB6du.css               2.61 kB │ gzip:  1.01 kB
+dist/assets/StationsPage-ikJxHLJX.css        4.03 kB │ gzip:  1.19 kB
+dist/assets/BatchesPage-CJqToG7o.css         4.99 kB │ gzip:  1.47 kB
+dist/assets/formatters-VPEqD8Ss.js           0.06 kB │ gzip:  0.08 kB
+dist/assets/formatters-BsvYj2BH.js           0.64 kB │ gzip:  0.45 kB
+dist/assets/DeliveryHistory-BQ2mE0Ti.js      1.00 kB │ gzip:  0.65 kB
+dist/assets/ParticipantsPage-BpnxQj5N.js     1.57 kB │ gzip:  0.92 kB
+dist/assets/PassportActions-gCg_hgOy.js      2.58 kB │ gzip:  1.36 kB
+dist/assets/DemoPage-B_6-6Pvr.js             4.68 kB │ gzip:  2.09 kB
+dist/assets/DeliveriesPage-B_6-ojFg.js       5.59 kB │ gzip:  2.21 kB
+dist/assets/StationsPage-C8Kz4Wvr.js         7.51 kB │ gzip:  3.15 kB
+dist/assets/BatchesPage-CP6GGStt.js         12.16 kB │ gzip:  4.78 kB
+dist/assets/index-Dpm8Q_DX.js              106.17 kB │ gzip: 41.37 kB
+
+✓ built in 1.09s
+
+=== contracts ===
+
+> contracts:test
+> tsx scripts/contracts.ts test
+
+No files changed, compilation skipped
+
+Ran 1 test for contracts/test/Environment.t.sol:EnvironmentTest
+[PASS] testProbeReportsChainContext() (gas: 143021)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 673.20µs (390.80µs CPU time)
+
+Ran 7 tests for contracts/test/ParticipantRegistry.t.sol:ParticipantRegistryTest
+[PASS] testActiveSignerCannotBeSharedBetweenParticipantsOrHoses() (gas: 434661)
+[PASS] testAdminRegistersParticipantsAndIndependentHoseKeys() (gas: 633323)
+[PASS] testHoseRequiresAnActiveCarrierAndKeepsThatCarrier() (gas: 623263)
+[PASS] testInvalidIdentifiersSignersAndRolesAreRejected() (gas: 291888)
+[PASS] testOnlyAdminCanAssignOrRevokeKeys() (gas: 382736)
+[PASS] testParticipantRotationAndRevocationReleaseThePreviousSigner() (gas: 433517)
+[PASS] testRotationAndRevocationKeepTheHoseIdentity() (gas: 539499)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 5.34ms (8.65ms CPU time)
+
+Ran 6 tests for contracts/test/FuelTraceRegistry.t.sol:FuelTraceSaleTest
+[PASS] testDifferentGradeCannotOverwriteASale() (gas: 2217485)
+[PASS] testEmptyDuplicateAndWrongTankCannotOverwriteASale() (gas: 2457307)
+[PASS] testExpiryBeforeAtAndAfterTwoHoursAndRenewal() (gas: 1516529)
+[PASS] testMixedSaleKeepsBothPassportLinksAndUsesTheLatestList() (gas: 2378208)
+[PASS] testUnacceptedDeliveryAndWrongStationCannotPublish() (gas: 1188979)
+[PASS] testWithdrawalIsImmediateAndSaleCanBeRepublished() (gas: 1632898)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 6.11ms (15.28ms CPU time)
+
+Ran 9 tests for contracts/test/FuelTraceRegistry.t.sol:FuelTraceDeliveryTest
+[PASS] testCarrierRevocationBlocksItsHose() (gas: 745755)
+[PASS] testDispatchRequiresValidPassportAndActiveAssignedHoseAndStation() (gas: 624058)
+[PASS] testEachSubstitutedRouteFieldRevertsWithoutChangingDelivery() (gas: 1938791)
+[PASS] testOnlyActiveOwnerRegistersAndDispatchesItsBatch() (gas: 1041206)
+[PASS] testOnlyAssignedStationCanAcceptTheRecordedUnloadOnce() (gas: 1473815)
+[PASS] testPassportToSalePreservesRouteTimesSignersAndEvents() (gas: 1442136)
+[PASS] testRevokedKeyFailsAndReplacementCanSignOpenDelivery() (gas: 1333767)
+[PASS] testSecondHoseCannotSignFirstDelivery() (gas: 945034)
+[PASS] testUnloadCannotBeRepeatedOrReuseAnEventId() (gas: 1813096)
+Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 5.80ms (16.16ms CPU time)
+
+Ran 4 test suites in 18.26ms (17.92ms CPU time): 23 tests passed, 0 failed, 0 skipped (23 total tests)
+
+=== metadata ===
+
+> test:metadata
+> pwsh -NoProfile -File scripts/Test-Metadata.ps1
+
+BATCH-95-001: Verified
+BATCH-95-002: Verified
+STATION-01/TANK-01 mixed sale: BATCH-95-001, BATCH-95-002
+BATCH-95-001 altered PDF: HashMismatch
+BATCH-95-001 missing PDF: MissingFile
+FuelTrace metadata check passed.
+
+=== acceptance ===
+
+> test:acceptance
+> node --import tsx scripts/test-acceptance.ts
+
+(node:32608) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS Одна команда запускает интерфейс, API и Anvil
+
+> test:integration
+> tsx scripts/test-integration.ts
+
+PASS А-01: исходные паспорта, участники и три отгрузки
+PASS А-02: wrong-hose
+PASS А-02: wrong-station
+PASS А-02: repeat-unload
+PASS А-04: приёмка не публикует продажу
+PASS А-01: пять подтверждённых событий поставки
+PASS А-03: original
+PASS А-03: altered
+PASS А-03: missing
+PASS Неизвестная партия отклоняется
+PASS А-05: смешение сохраняет паспорта и показатели обеих партий
+PASS А-04: expiry before
+PASS А-04: expiry at
+PASS А-04: expiry after
+PASS Обновление и немедленное снятие наличия
+PASS Отзыв и восстановление доступа: HOSE-01
+PASS Отзыв и восстановление доступа: CARRIER-01
+PASS Недопустимые команды и сторонний origin отклоняются
+PASS ID сети, наличие контрактов и связь реестров проверяются
+19 integration checks passed
+PASS Исходные А-01—А-05: 19 проверок реального API
+PASS Партия и PDF сохранены, отпечаток проверяется перед выдачей
+PASS Повтор номера и ложный PDF не создают записи
+PASS Изменение сохранённого PDF обнаруживается сравнением с контрактом
+PASS Новая партия: отгрузка → слив → приёмка → продажа на второй АЗС
+
+> test:ui
+> playwright test
+
+
+Running 12 tests using 1 worker
+
+(node:21532) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [desktop] › frontend\tests\delivery.spec.ts:23:1 › source batches retain original identifiers, grades and PDF bytes (1.9s)
+  ok  2 [desktop] › frontend\tests\delivery.spec.ts:68:1 › new batch and PDF remain available after reload (2.3s)
+  ok  3 [desktop] › frontend\tests\delivery.spec.ts:107:1 › missing fields, duplicates and invalid PDF cannot create records (1.1s)
+  ok  4 [desktop] › frontend\tests\trace.spec.ts:4:1 › driver search, signatures, PDF verification and mixed storage work through Vue (5.7s)
+  ok  5 [desktop] › frontend\tests\trace.spec.ts:100:1 › expiry and withdrawal remove availability, and participants can revoke keys (4.9s)
+  ok  6 [desktop] › frontend\tests\workflow.spec.ts:7:1 › a newly registered batch goes through a user-created shipment to sale at the second station (11.0s)
+(node:21372) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  7 [mobile] › frontend\tests\delivery.spec.ts:23:1 › source batches retain original identifiers, grades and PDF bytes (1.4s)
+  ok  8 [mobile] › frontend\tests\delivery.spec.ts:68:1 › new batch and PDF remain available after reload (2.3s)
+  ok  9 [mobile] › frontend\tests\delivery.spec.ts:107:1 › missing fields, duplicates and invalid PDF cannot create records (1.2s)
+  ok 10 [mobile] › frontend\tests\trace.spec.ts:4:1 › driver search, signatures, PDF verification and mixed storage work through Vue (5.9s)
+  ok 11 [mobile] › frontend\tests\trace.spec.ts:100:1 › expiry and withdrawal remove availability, and participants can revoke keys (4.9s)
+  ok 12 [mobile] › frontend\tests\workflow.spec.ts:7:1 › a newly registered batch goes through a user-created shipment to sale at the second station (11.1s)
+
+  12 passed (56.4s)
+PASS Браузерная приёмка на компьютере и телефоне
+PASS Поставщик, назначенный рукав и АЗС подписывают реальные транзакции
+PASS Остановка dev освобождает все три порта
+PASS После перезапуска сохранены PDF, партия, приёмка и та же история событий
+PASS Повторная остановка dev не оставляет процессов
+PASS npm start обслуживает собранный интерфейс, маршруты и API с сохранённой сетью
+PASS Остановка production освобождает порт приложения и Anvil
+PASS Исходный учебный набор не изменён
+14 acceptance stages passed
