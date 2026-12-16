@@ -1,0 +1,32 @@
+{
+  "name": "fueltrace-js",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vue-tsc --noEmit -p frontend/tsconfig.json && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test:ui": "playwright test",
+    "start": "vite --host 127.0.0.1",
+    "typecheck": "vue-tsc --noEmit -p frontend/tsconfig.json",
+    "format": "prettier --write frontend/src frontend/tests frontend/tsconfig.json vite.config.ts playwright.config.ts",
+    "format:check": "prettier --check frontend/src frontend/tests frontend/tsconfig.json vite.config.ts playwright.config.ts"
+  },
+  "dependencies": {
+    "pinia": "^4.1.0",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "prettier": "^3.10.3",
+    "sass": "^1.109.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4",
+    "vue-tsc": "^3.4.2"
+  }
+}

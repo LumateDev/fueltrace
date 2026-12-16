@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+
+AGENTS.md
+
+/out/
+/cache/
+/broadcast/
+/deployments/local.json
+/node_modules/
+/dist/
+/test-results/
+/playwright-report/
+
+/ТЗ_Умный_сливной_рукав_АЗС.pdf
