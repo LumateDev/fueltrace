@@ -14,3 +14,7 @@ AGENTS.md
 /playwright-report/
 
 /ТЗ_Умный_сливной_рукав_АЗС.pdf
+
+/.tools/
+/.local/
+/server/generated/

@@ -2,11 +2,15 @@
 import { RouterView } from "vue-router";
 import AppHeader from "@/components/layout/AppHeader.vue";
 import AppFooter from "@/components/layout/AppFooter.vue";
+import TraceFeedback from "@/components/trace/TraceFeedback.vue";
+import { useTracePolling } from "@/composables/useTracePolling";
+useTracePolling();
 </script>
 
 <template>
   <div class="app-shell">
     <AppHeader />
+    <TraceFeedback />
     <RouterView />
     <AppFooter />
   </div>
